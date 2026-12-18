@@ -69,6 +69,7 @@ class LogViewerPane(Vertical):
         self._pending: list[LogEntry] = []
         self._paused_dropped_count: int = 0
         self._stream_task: asyncio.Task[None] | None = None
+        self._stream_gen: int = 0
         self._stream_error: str = ""
         self._matched_count: int = 0
         self._last_subtitle: str = ""
@@ -147,6 +148,8 @@ class LogViewerPane(Vertical):
             self._stream_task = None
 
     async def _restart_stream(self) -> None:
+        self._stream_gen += 1
+        gen = self._stream_gen
         await self.stop_stream()
         self._buffer.clear()
         self._pending.clear()
@@ -173,16 +176,21 @@ class LogViewerPane(Vertical):
             try:
                 if follow:
                     async for entry in self._manager.stream_logs(ref, query):
+                        if gen != self._stream_gen:
+                            return
                         self._ingest_entry(ref, entry)
                 else:
                     entries = await self._manager.fetch_logs(ref, query)
                     for entry in entries:
+                        if gen != self._stream_gen:
+                            return
                         self._ingest_entry(ref, entry)
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
-                self._stream_error = f"日志读取失败: {exc}"
-                self._publish_status()
+                if gen == self._stream_gen:
+                    self._stream_error = f"日志读取失败: {exc}"
+                    self._publish_status()
 
         self._stream_task = asyncio.create_task(_consume(), name=f"servo-logs:{ref.key}")
         self._publish_status()

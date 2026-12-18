@@ -1,4 +1,4 @@
-"""Rounded service list card with instant search, left active bar, and cursor preservation."""
+"""Rounded service list card with instant search, left active bar, and flicker-free refresh."""
 
 from __future__ import annotations
 
@@ -30,7 +30,6 @@ class ServiceListPane(Vertical):
         self._selected_ref: ServiceRef | None = None
         self._search_text: str = ""
         self._compact_mode: bool = False
-        self._suppress_select_event: bool = False
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="service-filter-row"):
@@ -49,16 +48,18 @@ class ServiceListPane(Vertical):
 
     def _configure_columns(self) -> None:
         table = self.query_one("#service-table", DataTable)
-        table.clear(columns=True)
-        if self._compact_mode:
-            table.add_column("", key="icon", width=2)
-            table.add_column("", key="name")
-            table.add_column("", key="state", width=12)
-        else:
-            table.add_column("", key="icon", width=2)
-            table.add_column("", key="name")
-            table.add_column("", key="mem", width=7)
-            table.add_column("", key="restarts", width=2)
+        with table.prevent(DataTable.RowHighlighted):
+            table.clear(columns=True)
+            self._visible_refs = []
+            if self._compact_mode:
+                table.add_column("", key="icon", width=2)
+                table.add_column("", key="name")
+                table.add_column("", key="state", width=12)
+            else:
+                table.add_column("", key="icon", width=2)
+                table.add_column("", key="name")
+                table.add_column("", key="mem", width=7)
+                table.add_column("", key="restarts", width=2)
 
     def set_compact_mode(self, compact: bool) -> None:
         if compact != self._compact_mode:
@@ -97,8 +98,6 @@ class ServiceListPane(Vertical):
             self.focus_table()
 
     def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
-        if self._suppress_select_event:
-            return
         row_key = event.row_key.value if event.row_key is not None else None
         if not row_key:
             return
@@ -136,23 +135,48 @@ class ServiceListPane(Vertical):
         )
         return cell
 
+    def _build_name_cell(self, item: ManagedService, *, selected: bool) -> Text:
+        label = Text()
+        label.append(item.display_name, style="#eeeeee" if selected else "#d0d0d0")
+        if item.protection is ProtectionLevel.STRICT:
+            label.append(" 🔒", style="#ffd787")
+        elif item.protection is ProtectionLevel.READONLY:
+            label.append(" RO", style="#767676")
+        if item.active_task is not None and item.active_task.is_running:
+            label.append(" ⏳", style="bold #ffd787")
+        return label
+
+    def _build_row_cells(self, item: ManagedService, *, selected: bool) -> tuple[Text, ...]:
+        icon_cell = self._build_icon_cell(item, selected=selected)
+        label = self._build_name_cell(item, selected=selected)
+        if self._compact_mode:
+            return (icon_cell, label, Text(item.summary.raw_status[:12], style="#767676"))
+        mem = Text(format_bytes(item.summary.memory_bytes), style="#767676")
+        restarts_val = item.summary.restarts
+        restarts_text = Text(
+            "-" if restarts_val is None else str(restarts_val),
+            style="bold #ff5f87"
+            if item.crash_loop.is_crash_loop
+            else ("#ffd787" if (restarts_val or 0) > 0 else "#585858"),
+        )
+        return (icon_cell, label, mem, restarts_text)
+
     def _update_active_marker(self, old_ref: ServiceRef | None, new_ref: ServiceRef | None) -> None:
         table = self.query_one("#service-table", DataTable)
         by_ref = {item.ref: item for item in self._all_services}
         for ref, is_sel in ((old_ref, False), (new_ref, True)):
             if ref is None or ref not in by_ref:
                 continue
+            item = by_ref[ref]
             with contextlib.suppress(Exception):
-                table.update_cell(
-                    ref.key,
-                    "icon",
-                    self._build_icon_cell(by_ref[ref], selected=is_sel),
-                )
+                table.update_cell(ref.key, "icon", self._build_icon_cell(item, selected=is_sel))
+                table.update_cell(ref.key, "name", self._build_name_cell(item, selected=is_sel))
 
     def _render_rows(self) -> None:
         table = self.query_one("#service-table", DataTable)
         filtered = self._filtered_services()
         prev_ref = self._selected_ref
+        new_refs = [item.ref for item in filtered]
 
         self.border_subtitle = (
             f"{len(filtered)}/{len(self._all_services)}"
@@ -160,58 +184,37 @@ class ServiceListPane(Vertical):
             else f"{len(filtered)} services"
         )
 
-        self._suppress_select_event = True
-        try:
-            table.clear(columns=False)
-            self._visible_refs = []
-            target_row_index: int | None = None
-
-            for idx, item in enumerate(filtered):
-                self._visible_refs.append(item.ref)
-                if prev_ref == item.ref:
-                    target_row_index = idx
-
-            chosen_idx = target_row_index if target_row_index is not None else (0 if filtered else None)
-            chosen_ref = self._visible_refs[chosen_idx] if chosen_idx is not None else None
-
+        # Fast path: identical visible service order -> update cells in-place without clearing table
+        if new_refs == self._visible_refs and table.row_count == len(new_refs):
+            col_keys = ("icon", "name", "state") if self._compact_mode else ("icon", "name", "mem", "restarts")
             for item in filtered:
-                is_sel = item.ref == chosen_ref
-                icon_cell = self._build_icon_cell(item, selected=is_sel)
+                is_sel = item.ref == prev_ref
+                cells = self._build_row_cells(item, selected=is_sel)
+                for col_key, cell_val in zip(col_keys, cells, strict=True):
+                    with contextlib.suppress(Exception):
+                        table.update_cell(item.ref.key, col_key, cell_val)
+            return
 
-                label = Text()
-                label.append(item.display_name, style="#eeeeee" if is_sel else "#d0d0d0")
-                if item.protection is ProtectionLevel.STRICT:
-                    label.append(" 🔒", style="#ffd787")
-                elif item.protection is ProtectionLevel.READONLY:
-                    label.append(" RO", style="#767676")
-                if item.active_task is not None and item.active_task.is_running:
-                    label.append(" ⏳", style="bold #ffd787")
+        # Rebuild path: visible rows changed -> suppress RowHighlighted at source so row 0 never flashes
+        target_row_index: int | None = None
+        for idx, ref in enumerate(new_refs):
+            if prev_ref == ref:
+                target_row_index = idx
+                break
 
-                if self._compact_mode:
-                    table.add_row(
-                        icon_cell,
-                        label,
-                        Text(item.summary.raw_status[:13], style="#767676"),
-                        key=item.ref.key,
-                    )
-                else:
-                    mem = Text(format_bytes(item.summary.memory_bytes), style="#767676")
-                    restarts_val = item.summary.restarts
-                    restarts_text = Text(
-                        "-" if restarts_val is None else str(restarts_val),
-                        style="bold #ff5f87"
-                        if item.crash_loop.is_crash_loop
-                        else ("#ffd787" if (restarts_val or 0) > 0 else "#585858"),
-                    )
-                    table.add_row(icon_cell, label, mem, restarts_text, key=item.ref.key)
+        chosen_idx = target_row_index if target_row_index is not None else (0 if new_refs else None)
+        chosen_ref = new_refs[chosen_idx] if chosen_idx is not None else None
 
+        with table.prevent(DataTable.RowHighlighted):
+            table.clear(columns=False)
+            self._visible_refs = new_refs
+            for item in filtered:
+                cells = self._build_row_cells(item, selected=(item.ref == chosen_ref))
+                table.add_row(*cells, key=item.ref.key)
             if chosen_idx is not None:
                 table.move_cursor(row=chosen_idx)
-            new_ref = chosen_ref
-        finally:
-            self._suppress_select_event = False
 
-        if new_ref != prev_ref:
-            self._selected_ref = new_ref
-            if new_ref is not None:
-                self.post_message(self.ServiceSelected(new_ref))
+        if chosen_ref != prev_ref:
+            self._selected_ref = chosen_ref
+            if chosen_ref is not None:
+                self.post_message(self.ServiceSelected(chosen_ref))

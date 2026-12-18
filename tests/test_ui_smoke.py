@@ -164,3 +164,42 @@ async def test_confirm_restart_completes_and_controller_cycle(tmp_path) -> None:
         assert app.active_controller_id == "pm2"
         assert len(svc_list._visible_refs) == 1
         assert svc_list._visible_refs[0].name == "web-dashboard"
+
+
+async def test_periodic_refresh_and_rebuild_never_flicker_non_first_service(tmp_path) -> None:
+    app = _create_app(tmp_path)
+    async with app.run_test(size=(130, 38)) as pilot:
+        await pilot.pause(0.25)
+        svc_list = app.query_one(ServiceListPane)
+        log_pane = app.query_one(LogViewerPane)
+
+        # Select Archive (row index > 0, while row 0 is Database)
+        archive_idx = next(
+            i for i, ref in enumerate(svc_list._visible_refs) if ref.name == "lunariumbot-archive.service"
+        )
+        assert archive_idx > 0
+        svc_list.move_cursor(archive_idx - svc_list.query_one("#service-table").cursor_row)
+        await pilot.pause(0.25)
+
+        assert app.selected_service is not None
+        assert app.selected_service.ref.name == "lunariumbot-archive.service"
+        gen_before = log_pane._stream_gen
+
+        # Multiple periodic refreshes must NOT reset log stream or flash row 0 (Database)
+        for _ in range(3):
+            await app._refresh_services()
+            await pilot.pause(0.1)
+
+        assert app.selected_service.ref.name == "lunariumbot-archive.service"
+        assert log_pane._stream_gen == gen_before
+        assert all("DB.service" not in e.message for e in log_pane._buffer)
+
+        # Toggle focus/all (forces table rebuild) while Archive remains present
+        await pilot.press("a")
+        await pilot.pause(0.15)
+        await pilot.press("a")
+        await pilot.pause(0.15)
+
+        assert app.selected_service.ref.name == "lunariumbot-archive.service"
+        assert log_pane._stream_gen == gen_before
+        assert all("DB.service" not in e.message for e in log_pane._buffer)
