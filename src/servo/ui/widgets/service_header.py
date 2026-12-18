@@ -38,7 +38,7 @@ class ServiceHeader(Vertical):
     def __init__(self) -> None:
         super().__init__(id="service-card")
         self._service: ManagedService | None = None
-        self._task: ActionTask | None = None
+        self._action_task: ActionTask | None = None
         self._active_view: str = "view-logs"
         self._last_action_sig: tuple[tuple[str, bool, str], ...] = ()
 
@@ -71,13 +71,13 @@ class ServiceHeader(Vertical):
         actions: list[tuple[ActionDef, SafetyDecision]] | None = None,
     ) -> None:
         self._service = service
-        self._task = task
+        self._action_task = task
         self._refresh_display()
         if actions is not None:
             await self._sync_inline_actions(actions)
 
     def refresh_task_timer(self) -> None:
-        if self._task is not None and self._task.is_running:
+        if self._action_task is not None and self._action_task.is_running:
             self._render_task_line()
 
     def _refresh_display(self) -> None:
@@ -142,7 +142,7 @@ class ServiceHeader(Vertical):
 
     def _render_task_line(self) -> None:
         task_widget = self.query_one("#service-task-row", Static)
-        task = self._task
+        task = self._action_task
         busy = task is not None and task.is_running
         self.set_class(busy, "-busy")
         if busy and task is not None:

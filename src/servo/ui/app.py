@@ -102,7 +102,7 @@ class ServoApp(App[None]):
         self._services: list[ManagedService] = []
         self._selected_ref: ServiceRef | None = None
         self._refresh_lock = asyncio.Lock()
-        self._closing: bool = False
+        self._shutting_down: bool = False
 
         # Hook async task completion notifications back into the UI
         self.manager.tasks._on_task_finished = self._on_task_finished
@@ -181,7 +181,7 @@ class ServoApp(App[None]):
                 pane.focus_table()
 
     async def on_unmount(self) -> None:
-        self._closing = True
+        self._shutting_down = True
         base = self._main_screen
         if base is not None:
             for pane in base.query(LogViewerPane):
@@ -193,7 +193,7 @@ class ServoApp(App[None]):
 
     def _apply_responsive_layout(self, width: int) -> None:
         base = self._main_screen
-        if base is None or self._closing:
+        if base is None or self._shutting_down:
             return
         workspaces = list(base.query("#workspace"))
         if not workspaces:
@@ -225,18 +225,18 @@ class ServoApp(App[None]):
         return isinstance(self.focused, Input)
 
     async def _periodic_refresh(self) -> None:
-        if not self._closing:
+        if not self._shutting_down:
             await self._refresh_services()
 
     def _tick_task_timer(self) -> None:
         base = self._main_screen
-        if base is None or self._closing:
+        if base is None or self._shutting_down:
             return
         for header in base.query(ServiceHeader):
             header.refresh_task_timer()
 
     async def _refresh_services(self) -> None:
-        if self._closing or self._refresh_lock.locked():
+        if self._shutting_down or self._refresh_lock.locked():
             return
         base = self._main_screen
         if base is None:
@@ -247,7 +247,7 @@ class ServoApp(App[None]):
                 controller_id=self._active_controller_id,
                 include_all=not self._focus_only,
             )
-            if self._closing or not list(base.query(ServiceListPane)):
+            if self._shutting_down or not list(base.query(ServiceListPane)):
                 return
 
             self._services = items
@@ -287,7 +287,7 @@ class ServoApp(App[None]):
 
     async def _load_selected_details(self, ref: ServiceRef) -> None:
         base = self._main_screen
-        if base is None or self._closing:
+        if base is None or self._shutting_down:
             return
         current = self.manager.get_cached_service(ref)
         task = self.manager.tasks.get_task(ref.controller_id, ref)
@@ -308,7 +308,7 @@ class ServoApp(App[None]):
 
     async def _fetch_detail_and_config(self, ref: ServiceRef) -> None:
         base = self._main_screen
-        if base is None or self._closing:
+        if base is None or self._shutting_down:
             return
         try:
             detail, doc = await asyncio.gather(
@@ -316,7 +316,7 @@ class ServoApp(App[None]):
                 self.manager.get_config(ref),
                 return_exceptions=True,
             )
-            if self._closing or ref != self._selected_ref or not list(base.query(OverviewPane)):
+            if self._shutting_down or ref != self._selected_ref or not list(base.query(OverviewPane)):
                 return
             actions = self.manager.list_service_actions(ref)
             if not isinstance(detail, BaseException):
@@ -507,7 +507,7 @@ class ServoApp(App[None]):
         )
 
     async def _on_task_finished(self, task: ActionTask) -> None:
-        if self._closing:
+        if self._shutting_down:
             return
         target = task.ref.name if task.ref else task.controller_id
         if task.ref is not None:

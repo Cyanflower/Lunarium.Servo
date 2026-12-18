@@ -203,3 +203,25 @@ async def test_periodic_refresh_and_rebuild_never_flicker_non_first_service(tmp_
         assert app.selected_service.ref.name == "lunariumbot-archive.service"
         assert log_pane._stream_gen == gen_before
         assert all("DB.service" not in e.message for e in log_pane._buffer)
+
+
+async def test_quit_cleanly_after_service_action_without_shadowing_widget_task(tmp_path) -> None:
+    app = _create_app(tmp_path)
+    async with app.run_test(size=(130, 38)) as pilot:
+        await pilot.pause(0.25)
+        svc_list = app.query_one(ServiceListPane)
+
+        target_idx = next(
+            i for i, ref in enumerate(svc_list._visible_refs) if ref.name == "lunariumbot-archive.service"
+        )
+        svc_list.move_cursor(target_idx - svc_list.query_one("#service-table").cursor_row)
+        await pilot.pause(0.15)
+
+        await pilot.press("r")
+        await pilot.pause(0.1)
+        await pilot.press("y")
+        await pilot.pause(0.35)
+
+        # Stay on the restarted service (ActionTask attached to ServiceHeader) and quit via 'q'
+        await pilot.press("q")
+        await pilot.pause(0.1)
