@@ -1,0 +1,60 @@
+# Lunarium.Servo profile for Lunarium Bot production VPS
+# Copy to ~/.config/lunarium-servo/config.toml on the target server.
+
+[ui]
+timezone = "Asia/Shanghai"
+refresh_interval_sec = 2.0
+log_buffer_lines = 5000
+log_initial_lines = 300
+allow_edit_config = false
+transparent = true
+# custom_tcss = "~/.config/lunarium-servo/custom.tcss"
+
+[[controllers]]
+id = "user-systemd"
+type = "systemd"
+scope = "user"
+display_name = "systemd --user"
+focus_patterns = [
+    "lunariumbot-*.service",
+    "LunariumBot.NET.DB.service",
+]
+default_focus_only = true
+
+# Optional read-only system scope observer (never invokes sudo)
+# [[controllers]]
+# id = "sys-systemd"
+# type = "systemd"
+# scope = "system"
+# read_only = true
+# focus_patterns = ["nginx.service", "caddy.service"]
+# default_focus_only = true
+
+[log_parsers.lunarium]
+type = "regex"
+pattern = '\[(?P<level>TRC|DBG|INF|WRN|ERR|FTL)\]'
+level_map = { TRC = "TRACE", DBG = "DEBUG", INF = "INFO", WRN = "WARN", ERR = "ERROR", FTL = "FATAL" }
+
+[services."user-systemd:lunariumbot-archive.service"]
+alias = "Archive"
+group = "Lunarium"
+log_parser = "lunarium"
+ready_pattern = "🎉 Bot 已就绪"
+
+[services."user-systemd:lunariumbot-ticket.service"]
+alias = "Ticket"
+group = "Lunarium"
+log_parser = "lunarium"
+ready_pattern = "🎉 Bot 已就绪"
+
+[services."user-systemd:lunariumbot-datacenter.service"]
+alias = "DataCenter"
+group = "Lunarium"
+log_parser = "lunarium"
+ready_pattern = "Listener"
+
+[services."user-systemd:LunariumBot.NET.DB.service"]
+alias = "Database"
+group = "Infra"
+protection = "strict"
+ready_pattern = "ready to accept connections"

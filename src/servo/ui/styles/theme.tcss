@@ -1,0 +1,391 @@
+/*
+ * 256-color-safe transparent matte palette for Lunarium.Servo.
+ * Every grey (#121212/#1c1c1c/#262626/#303030/#444444/#585858/#767676/#9e9e9e/#d0d0d0/#eeeeee)
+ * and soft accent (#87afff/#5fd7af/#ffd787/#ff5f87/#af87ff) maps 1:1 to xterm-256color,
+ * preventing blue quantization even in SSH/WSL sessions without COLORTERM=truecolor.
+ */
+
+Screen {
+    background: #121212;
+    color: #d0d0d0;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 1;
+    scrollbar-background: transparent;
+    scrollbar-background-hover: transparent;
+    scrollbar-background-active: transparent;
+    scrollbar-color: #444444;
+    scrollbar-color-hover: #767676;
+    scrollbar-color-active: #87afff;
+    scrollbar-corner-color: transparent;
+}
+
+Screen.transparent-bg {
+    background: ansi_default;
+}
+
+Screen.transparent-bg #workspace,
+Screen.transparent-bg #controller-bar,
+Screen.transparent-bg #service-pane,
+Screen.transparent-bg #detail-pane,
+Screen.transparent-bg #service-card,
+Screen.transparent-bg #service-controls-row,
+Screen.transparent-bg #service-inline-actions,
+Screen.transparent-bg #content-card,
+Screen.transparent-bg #content-switcher,
+Screen.transparent-bg #view-logs,
+Screen.transparent-bg #view-overview,
+Screen.transparent-bg #view-config,
+Screen.transparent-bg #log-toolbar,
+Screen.transparent-bg #log-output,
+Screen.transparent-bg #overview-actions,
+Screen.transparent-bg #overview-table,
+Screen.transparent-bg #config-toolbar,
+Screen.transparent-bg #config-scroll,
+Screen.transparent-bg #service-filter-row,
+Screen.transparent-bg #service-table,
+Screen.transparent-bg #shortcut-bar {
+    background: transparent;
+}
+
+/* Top controller bar */
+#controller-bar {
+    color: #9e9e9e;
+}
+
+.ctrl-brand {
+    width: auto;
+    color: #87afff;
+    text-style: bold;
+    padding-right: 2;
+}
+
+.ctrl-tab {
+    width: auto;
+    padding: 0 1;
+    margin-right: 1;
+    color: #767676;
+}
+
+.ctrl-tab:hover {
+    background: #262626;
+    color: #d0d0d0;
+}
+
+.ctrl-tab.-active {
+    background: #262626;
+    color: #87afff;
+    text-style: bold;
+}
+
+.ctrl-tab.-unavailable {
+    color: #ff5f87;
+    text-style: strike;
+}
+
+.ctrl-focus-pill {
+    width: auto;
+    padding: 0 1;
+    margin-left: 1;
+    color: #ffd787;
+}
+
+.ctrl-focus-pill:hover {
+    background: #262626;
+}
+
+.ctrl-spacer {
+    width: 1fr;
+}
+
+.ctrl-summary {
+    width: auto;
+    color: #767676;
+    padding-left: 1;
+}
+
+/* Rounded card frames with focus accent */
+#service-pane,
+#service-card,
+#content-card {
+    border: round #444444;
+    border-title-color: #9e9e9e;
+    border-title-style: bold;
+    border-subtitle-color: #767676;
+    border-subtitle-align: right;
+}
+
+#service-pane:focus-within,
+#content-card:focus-within {
+    border: round #87afff;
+    border-title-color: #87afff;
+}
+
+#service-card.-busy {
+    border: round #ffd787;
+    border-title-color: #ffd787;
+}
+
+#service-card.-alert {
+    border: round #ff5f87;
+    border-title-color: #ff5f87;
+}
+
+/* Subtle hairlines inside cards */
+#service-filter-row,
+#log-toolbar,
+#config-toolbar {
+    border-bottom: solid #303030;
+}
+
+/* Clean flat inputs */
+Input {
+    background: transparent;
+    color: #e4e4e4;
+    border: none;
+    padding: 0 1;
+}
+
+Input:focus {
+    background: #262626;
+    color: #eeeeee;
+    border: none;
+}
+
+Input > .input--placeholder {
+    color: #585858;
+}
+
+Input > .input--cursor {
+    background: #87afff;
+    color: #121212;
+}
+
+Input.-invalid {
+    background: #303030;
+    color: #ff5f87;
+}
+
+/* Borderless modern DataTable overrides (suppress Textual default blue/teal) */
+DataTable {
+    background: transparent;
+    color: #d0d0d0;
+    scrollbar-background: transparent;
+    scrollbar-color: #444444;
+    scrollbar-color-hover: #767676;
+    scrollbar-color-active: #87afff;
+}
+
+DataTable > .datatable--header {
+    background: transparent;
+    color: #767676;
+    text-style: bold;
+}
+
+DataTable > .datatable--cursor {
+    background: #262626;
+    color: #eeeeee;
+    text-style: bold;
+}
+
+DataTable:focus > .datatable--cursor {
+    background: #303030;
+    color: #eeeeee;
+    text-style: bold;
+}
+
+DataTable > .datatable--hover {
+    background: #1c1c1c;
+}
+
+DataTable > .datatable--even-row,
+DataTable > .datatable--odd-row {
+    background: transparent;
+}
+
+/* Service header card internals */
+#service-metrics-row {
+    color: #9e9e9e;
+}
+
+#service-task-row {
+    color: #ffd787;
+    text-style: bold;
+}
+
+/* Lightweight flat interactive chips (replace heavy Textual Buttons) */
+.chip {
+    width: auto;
+    height: 1;
+    padding: 0 1;
+    margin-right: 1;
+    color: #9e9e9e;
+    background: transparent;
+}
+
+.chip:hover {
+    background: #262626;
+    color: #eeeeee;
+}
+
+.chip.-active {
+    background: #262626;
+    color: #87afff;
+    text-style: bold;
+}
+
+.chip.-live {
+    color: #5fd7af;
+    text-style: bold;
+}
+
+.chip.-warn {
+    color: #ffd787;
+    text-style: bold;
+}
+
+.chip.-danger {
+    color: #ff5f87;
+}
+
+.chip.-disabled {
+    color: #444444;
+}
+
+.chip.-disabled:hover {
+    background: transparent;
+    color: #444444;
+}
+
+#log-error-banner {
+    color: #ff5f87;
+    text-style: bold;
+}
+
+#log-output {
+    color: #d0d0d0;
+    scrollbar-background: transparent;
+    scrollbar-color: #444444;
+    scrollbar-color-hover: #767676;
+    scrollbar-color-active: #87afff;
+}
+
+#config-path-label {
+    width: auto;
+    color: #9e9e9e;
+}
+
+/* Minimal 1-line bottom shortcut bar */
+#shortcut-bar {
+    color: #767676;
+}
+
+.hint-item {
+    width: auto;
+    padding-right: 2;
+    color: #767676;
+}
+
+.hint-item:hover {
+    color: #d0d0d0;
+}
+
+/* Modals keep solid matte charcoal card so they stay legible over dim backdrop */
+ConfirmActionModal,
+HelpModal,
+AuditModal {
+    align: center middle;
+    background: #080808 65%;
+}
+
+#confirm-dialog {
+    width: 66;
+    max-width: 92%;
+    height: auto;
+    padding: 1 2;
+    background: #1c1c1c;
+    border: round #ffd787;
+}
+
+#confirm-dialog.-strict {
+    border: round #ff5f87;
+}
+
+#confirm-title {
+    text-style: bold;
+    color: #ffd787;
+    margin-bottom: 1;
+}
+
+#confirm-dialog.-strict #confirm-title {
+    color: #ff5f87;
+}
+
+#confirm-body {
+    color: #d0d0d0;
+    margin-bottom: 1;
+}
+
+#confirm-token-input {
+    background: #262626;
+    border: round #444444;
+    height: 3;
+    margin-bottom: 1;
+}
+
+#confirm-token-input:focus {
+    border: round #ff5f87;
+}
+
+#confirm-buttons {
+    height: auto;
+    align-horizontal: right;
+}
+
+#confirm-buttons Button {
+    margin-left: 1;
+    border: none;
+    height: 1;
+    min-width: 12;
+    background: #303030;
+    color: #e4e4e4;
+}
+
+#confirm-buttons Button:hover {
+    background: #444444;
+}
+
+#confirm-buttons Button.-primary,
+#confirm-buttons Button.-warning {
+    background: #303030;
+    color: #ffd787;
+}
+
+#confirm-buttons Button.-error {
+    background: #303030;
+    color: #ff5f87;
+}
+
+#help-dialog,
+#audit-dialog {
+    width: 92;
+    max-width: 94%;
+    height: 80%;
+    padding: 1 2;
+    background: #1c1c1c;
+    border: round #87afff;
+}
+
+#help-title,
+#audit-title {
+    text-style: bold;
+    color: #87afff;
+    margin-bottom: 1;
+}
+
+#help-body {
+    height: 1fr;
+}
+
+#audit-table {
+    height: 1fr;
+}

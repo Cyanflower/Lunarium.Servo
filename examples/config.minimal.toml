@@ -1,0 +1,13 @@
+# Lunarium.Servo minimal configuration example
+# Copy to ~/.config/lunarium-servo/config.toml
+
+[ui]
+timezone = "local"
+refresh_interval_sec = 2.0
+transparent = true
+
+[[controllers]]
+id = "user-systemd"
+type = "systemd"
+scope = "user"
+default_focus_only = false
