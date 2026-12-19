@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "lunarium-servo"
-version = "0.1.1"
+version = "0.1.2"
 description = "Modular interactive TUI for controlling Linux production services (systemd, extensible to PM2/Docker)"
 readme = "README.md"
 license = "MIT"

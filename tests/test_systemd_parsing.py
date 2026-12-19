@@ -144,3 +144,36 @@ def test_map_systemd_status_variants() -> None:
     assert map_systemd_status("failed", "failed")[0] is ServiceStatus.FAILED
     assert map_systemd_status("inactive", "dead")[0] is ServiceStatus.STOPPED
     assert map_systemd_status("deactivating", "stop-sigterm")[0] is ServiceStatus.STOPPING
+
+
+async def test_list_services_deduplicates_resolved_alias_ids(monkeypatch) -> None:
+    ctrl = SystemdController(controller_id="user-systemd", scope="user")
+
+    async def fake_discover(*, include_all: bool = False) -> list[str]:
+        return ["dbus.service", "dbus-broker.service"]
+
+    async def fake_show(unit_names: list[str]) -> list[dict[str, str]]:
+        return [
+            {
+                "Id": "dbus-broker.service",
+                "LoadState": "loaded",
+                "ActiveState": "active",
+                "SubState": "running",
+                "MainPID": "123",
+            },
+            {
+                "Id": "dbus-broker.service",
+                "LoadState": "loaded",
+                "ActiveState": "active",
+                "SubState": "running",
+                "MainPID": "123",
+            },
+        ]
+
+    monkeypatch.setattr(ctrl, "_discover_unit_names", fake_discover)
+    monkeypatch.setattr(ctrl, "_show_units", fake_show)
+
+    services = await ctrl.list_services(include_all=True)
+
+    assert [s.ref.name for s in services] == ["dbus-broker.service"]
+    assert services[0].status is ServiceStatus.RUNNING

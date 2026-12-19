@@ -549,7 +549,19 @@ class SystemdController:
         if not unit_names:
             return []
         blocks = await self._show_units(unit_names)
-        return [self._block_to_summary(block) for block in blocks if block.get("Id")]
+
+        # `systemctl show` resolves unit aliases to their canonical Id. Since both
+        # alias and canonical names can come from list-unit-files/list-units, dedupe
+        # by the resolved Id rather than the input unit name.
+        summaries: list[ServiceSummary] = []
+        seen: set[str] = set()
+        for block in blocks:
+            name = block.get("Id")
+            if not name or name in seen:
+                continue
+            seen.add(name)
+            summaries.append(self._block_to_summary(block))
+        return summaries
 
     async def get_detail(self, service_name: str) -> ServiceDetail:
         blocks = await self._show_units([service_name])
