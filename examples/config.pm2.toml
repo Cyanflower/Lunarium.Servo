@@ -1,0 +1,41 @@
+# Lunarium.Servo PM2 configuration example (standalone or mixed with systemd)
+# Copy to ~/.config/lunarium-servo/config.toml on the target server.
+
+[ui]
+timezone = "Asia/Shanghai"
+refresh_interval_sec = 2.0
+log_buffer_lines = 5000
+log_initial_lines = 300
+allow_edit_config = false
+transparent = true
+
+# Optional: combine systemd --user alongside PM2 in a single TUI
+# [[controllers]]
+# id = "user-systemd"
+# type = "systemd"
+# scope = "user"
+# default_focus_only = false
+
+[[controllers]]
+id = "pm2"
+type = "pm2"
+display_name = "pm2"
+# pm2_bin = "pm2"                     # Optional custom executable path (e.g. via nvm)
+# pm2_home = "~/.pm2"                 # Optional PM2_HOME override
+# namespace = "default"               # Optional namespace filter
+group_clusters = true                 # Aggregate cluster instances under one row (false -> name#pm_id)
+focus_patterns = []                   # e.g. ["api-*", "web-*"]
+default_focus_only = false
+
+[log_parsers.app]
+type = "regex"
+pattern = '\[(?P<level>TRC|DBG|INF|WRN|ERR|FTL|TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\]'
+level_map = { TRC = "TRACE", DBG = "DEBUG", INF = "INFO", WRN = "WARN", ERR = "ERROR", FTL = "FATAL" }
+
+# Example per-app overlay (key format: "<controller_id>:<pm2_app_name>")
+[services."pm2:api-server"]
+alias = "API"
+group = "NodeApps"
+log_parser = "app"
+ready_pattern = "listening on"
+# protection = "strict"               # Require typing alias/name before stop/restart/reload

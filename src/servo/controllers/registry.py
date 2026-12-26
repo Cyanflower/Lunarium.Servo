@@ -23,10 +23,20 @@ class ControllerRegistry:
             self._discover_entry_points()
 
     def _register_builtins(self) -> None:
+        from servo.controllers.container import (
+            create_container_controller,
+            create_docker_controller,
+            create_podman_controller,
+        )
         from servo.controllers.mock import create_mock_controller
+        from servo.controllers.pm2 import create_pm2_controller
         from servo.controllers.systemd import create_systemd_controller
 
         self.register("systemd", create_systemd_controller)
+        self.register("pm2", create_pm2_controller)
+        self.register("docker", create_docker_controller)
+        self.register("podman", create_podman_controller)
+        self.register("container", create_container_controller)
         self.register("mock", create_mock_controller)
 
     def _discover_entry_points(self) -> None:

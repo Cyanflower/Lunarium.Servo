@@ -125,6 +125,9 @@ class ServiceHeader(Vertical):
         line.append(format_uptime(s.started_at), style="#d0d0d0")
         line.append("   内存 ", style="#767676")
         line.append(format_bytes(s.memory_bytes), style="#d0d0d0")
+        if s.cpu_percent is not None:
+            line.append("   CPU ", style="#767676")
+            line.append(f"{s.cpu_percent:.1f}%", style="#d0d0d0")
         line.append("   重启 ", style="#767676")
         restarts_style = (
             "bold #ff5f87"

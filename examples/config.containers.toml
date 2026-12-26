@@ -1,0 +1,44 @@
+# Lunarium.Servo Docker / Podman configuration example
+# Copy to ~/.config/lunarium-servo/config.toml on the target server.
+
+[ui]
+timezone = "Asia/Shanghai"
+refresh_interval_sec = 2.0
+log_buffer_lines = 5000
+log_initial_lines = 300
+allow_edit_config = false
+transparent = true
+
+# Rootless Podman controller (uses local CLI, no sudo needed)
+[[controllers]]
+id = "podman"
+type = "podman"
+display_name = "podman"
+# bin_path = "podman"                 # Optional custom binary path
+# host = "unix:///run/user/1000/podman/podman.sock"  # Optional CONTAINER_HOST
+# compose_project = "lunarium"        # Optional io.podman.compose.project filter
+include_stopped = true
+include_stats = true
+stats_ttl_sec = 6.0
+focus_patterns = []
+default_focus_only = false
+
+# Docker controller (uncomment when Docker daemon is accessible by current user)
+# [[controllers]]
+# id = "docker"
+# type = "docker"
+# display_name = "docker"
+# # host = "unix:///var/run/docker.sock"  # Optional DOCKER_HOST
+# # compose_project = "my-stack"          # Optional com.docker.compose.project filter
+# include_stopped = true
+# include_stats = true
+# stats_ttl_sec = 6.0
+# focus_patterns = ["web-*", "api-*"]
+# default_focus_only = true
+
+# Example per-container overlay (key format: "<controller_id>:<container_name>")
+[services."podman:lunarium-postgres"]
+alias = "Postgres"
+group = "Infra"
+protection = "strict"
+ready_pattern = "ready to accept connections"

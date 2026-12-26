@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "lunarium-servo"
-version = "0.1.2"
+version = "0.2.0"
 description = "Modular interactive TUI for controlling Linux production services (systemd, extensible to PM2/Docker)"
 readme = "README.md"
 license = "MIT"
@@ -19,6 +19,10 @@ servo = "servo.__main__:main"
 
 [project.entry-points."servo.controllers"]
 systemd = "servo.controllers.systemd:create_systemd_controller"
+pm2 = "servo.controllers.pm2:create_pm2_controller"
+docker = "servo.controllers.container:create_docker_controller"
+podman = "servo.controllers.container:create_podman_controller"
+container = "servo.controllers.container:create_container_controller"
 mock = "servo.controllers.mock:create_mock_controller"
 
 [dependency-groups]

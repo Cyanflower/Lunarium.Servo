@@ -134,7 +134,7 @@ class LogViewerPane(Vertical):
             self._allow_current_run = ControllerCapability.CURRENT_RUN_LOGS in caps
             self._allow_follow = ControllerCapability.FOLLOW_LOGS in caps
             if not self._allow_current_run and self._time_range is LogTimeRange.CURRENT_RUN:
-                self._time_range = LogTimeRange.HOUR_1
+                self._time_range = LogTimeRange.ALL
             if not self._allow_follow:
                 self._follow = False
         self._sync_toolbar_chips()

@@ -31,7 +31,12 @@ class CrashLoopDetector:
     def observe(self, summary: ServiceSummary, *, now: float | None = None) -> CrashLoopInfo:
         ts = time.monotonic() if now is None else now
         raw_lower = summary.raw_status.lower()
-        if "auto-restart" in raw_lower or "start-limit" in raw_lower:
+        if (
+            "auto-restart" in raw_lower
+            or "start-limit" in raw_lower
+            or "waiting restart" in raw_lower
+            or raw_lower == "restarting"
+        ):
             info = CrashLoopInfo(
                 is_crash_loop=True,
                 recent_restarts=summary.restarts or 0,

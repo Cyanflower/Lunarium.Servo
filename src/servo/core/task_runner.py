@@ -117,7 +117,7 @@ class TaskRunner:
         ready_regex: re.Pattern[str] | None = None
         if (
             ref is not None
-            and action.id in {"start", "restart"}
+            and action.id in {"start", "restart", "reload"}
             and overlay is not None
             and overlay.ready_pattern
         ):
